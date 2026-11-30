@@ -35,6 +35,17 @@ export const TRANSLATED_PROJECTS: Record<'en' | 'it', Project[]> = {
       results: 'A secure professional application with a Server-Side Proxy architecture, a fluid interface, and native Dark Mode.',
       links: { demo: 'https://kira-ai-chatbot-341927641692.europe-west3.run.app/', github: 'https://github.com/christiansaccani/kira-aiassistant', caseStudy: '#' }
     },
+    {
+      id: '4',
+      title: 'Effe Catering',
+      description: 'A showcase website for a catering and events business, tailored to highlight its services, communicate its brand identity, and simplify the quotation request process.',
+      image: '/images/effe.png',
+      tags: ['Vue.js', 'JavaScript', 'Vite', 'Tailwind', 'Resend'],
+      category: 'Full-stack',
+      problemSolved: 'The need to establish a professional online presence, showcase catering services through visual content, and streamline the quotation request process.',
+      results: 'A modern, responsive, and custom-built website featuring photo galleries, video content, and a direct contact system designed to convert visitors into potential clients.',
+      links: { demo: 'https://effevents.it/', github: 'https://github.com/christiansaccani/Effe', caseStudy: '#' }
+    },
   ],
   it: [
     {
@@ -69,6 +80,17 @@ export const TRANSLATED_PROJECTS: Record<'en' | 'it', Project[]> = {
       problemSolved: 'I portfolio tradizionali sono statici e poco coinvolgenti. Inoltre, l\'integrazione di AI nel frontend espone le chiavi API a potenziali furti.',
       results: 'Un\'applicazione professionale e sicura con architettura Server-Side Proxy, interfaccia fluida e Dark Mode nativa.',
       links: { demo: 'https://kira-ai-chatbot-341927641692.europe-west3.run.app/', github: 'https://github.com/christiansaccani/kira-aiassistant', caseStudy: '#' }
+    },
+    {
+      id: '4',
+      title: 'Effe Catering',
+      description: 'Un sito vetrina per un’attività di catering ed eventi, sviluppato su misura per valorizzare i servizi offerti, trasmettere l’identità del brand e facilitare le richieste di preventivo.',
+      image: '/images/effe.png',
+      tags: ['Vue.js', 'JavaScript', 'Vite', 'Tailwind', 'Resend'],
+      category: 'Full-stack',
+      problemSolved: 'La necessità di creare una presenza digitale professionale, valorizzando i servizi di catering attraverso contenuti visivi e semplificando il processo di richiesta preventivi.',
+      results: 'Un sito moderno, responsive e personalizzato, con gallerie fotografiche, contenuti video e un sistema di contatto diretto, progettato per trasformare i visitatori in potenziali clienti.',
+      links: { demo: 'https://effevents.it/', github: 'https://github.com/christiansaccani/Effe', caseStudy: '#' }
     },
   ]
 };
