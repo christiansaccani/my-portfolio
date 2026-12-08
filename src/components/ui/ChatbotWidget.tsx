@@ -17,6 +17,7 @@ interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
   content: string;
+  isFallback?: boolean;
 }
 
 interface ChatbotWidgetProps {
@@ -26,6 +27,20 @@ interface ChatbotWidgetProps {
 }
 
 const MAX_INPUT_LENGTH = 500;
+
+function renderFormattedText(text: string): React.ReactNode {
+  const parts = text.split(/(\*\*(?:(?!\*\*).)+\*\*)/g);
+  return parts.map((part, index) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return (
+        <strong key={index} className="font-semibold text-white">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    return <React.Fragment key={index}>{part}</React.Fragment>;
+  });
+}
 
 export function ChatbotWidget({ isOpen, onOpen, onClose }: ChatbotWidgetProps) {
   const { language, t } = useLanguage();
@@ -75,10 +90,13 @@ export function ChatbotWidget({ isOpen, onOpen, onClose }: ChatbotWidgetProps) {
     setErrorMessage(null);
     setFailedPrompt(null);
 
-    const historySnapshot = messages.slice(-10).map((m) => ({
-      role: m.role,
-      content: m.content,
-    }));
+    const historySnapshot = messages
+      .filter((m) => !m.isFallback)
+      .slice(-10)
+      .map((m) => ({
+        role: m.role,
+        content: m.content,
+      }));
 
     if (!isRetry) {
       const userMsg: ChatMessage = {
@@ -119,11 +137,23 @@ export function ChatbotWidget({ isOpen, onOpen, onClose }: ChatbotWidgetProps) {
         id: `assistant-${Date.now()}`,
         role: 'assistant',
         content: data.reply,
+        isFallback: Boolean(data.fallback),
       };
       setMessages((prev) => [...prev, assistantMsg]);
     } catch {
-      setErrorMessage(t('chatbot.errorFallback'));
-      setFailedPrompt(trimmed);
+      const offlineNotice =
+        language === 'it'
+          ? 'L’assistente AI live non è al momento raggiungibile. Puoi scoprire i servizi di Christian (**Sviluppo Web**, **Chatbot AI**, **Automazione Aziendale**) e richiedere un preventivo tramite il modulo di contatto qui sotto o scrivendo a **christian.saccani99@gmail.com**.'
+          : 'Live AI assistance cannot be reached right now. You can explore Christian’s services (**Web Development**, **AI Chatbots**, **Business Automation**) and request a quote using the contact form below or by emailing **christian.saccani99@gmail.com**.';
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `assistant-${Date.now()}`,
+          role: 'assistant',
+          content: offlineNotice,
+          isFallback: true,
+        },
+      ]);
     } finally {
       setIsLoading(false);
     }
@@ -260,7 +290,19 @@ export function ChatbotWidget({ isOpen, onOpen, onClose }: ChatbotWidgetProps) {
                         : 'bg-slate-900/90 border border-slate-800 text-slate-200 rounded-tl-sm'
                     )}
                   >
-                    {msg.content}
+                    {msg.role === 'assistant' ? renderFormattedText(msg.content) : msg.content}
+                    {msg.isFallback && (
+                      <div className="mt-3 pt-2.5 border-t border-slate-800">
+                        <button
+                          type="button"
+                          onClick={handleQuoteNavigate}
+                          className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-cyan-400 hover:text-cyan-300 transition-colors cursor-pointer"
+                        >
+                          {t('chatbot.quoteCta')}
+                          <ArrowRight size={12} />
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
               ))}

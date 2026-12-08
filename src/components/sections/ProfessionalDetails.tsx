@@ -67,7 +67,7 @@ export function Services({ onOpenChatbot }: ServicesProps) {
               )}
               <Button
                 size="md"
-                variant={service.hasChatbotCta ? 'outline' : 'white'}
+                variant="white"
                 className="w-full"
                 onClick={scrollToContact}
               >

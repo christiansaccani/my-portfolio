@@ -158,8 +158,8 @@ export function Navbar() {
             href="#home"
             className="text-lg font-bold tracking-[0.1em] uppercase group flex items-center gap-2 cursor-pointer shrink-0"
           >
-            <div className="rounded-lg bg-gradient-to-tr from-cyan-500 to-indigo-500 flex items-center justify-center text-white text-xs font-bold px-3.5 py-2 whitespace-nowrap">
-              CS
+            <div className="rounded-lg bg-gradient-to-tr from-cyan-500 to-indigo-500 flex items-center justify-center text-white text-[11px] sm:text-xs font-bold px-3 py-1.5 sm:px-3.5 sm:py-2 whitespace-nowrap">
+              CHRISTIAN SACCANI
             </div>
           </a>
 

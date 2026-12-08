@@ -15,9 +15,19 @@ export interface ChatServiceResult {
   status: number;
   body: {
     reply?: string;
+    fallback?: boolean;
     error?: string;
     code?: string;
   };
+}
+
+export interface ChatExecutionOptions {
+  generateContentOverride?: (params: {
+    model: string;
+    contents: Array<{ role: string; parts: Array<{ text: string }> }>;
+    systemInstruction: string;
+    abortSignal: AbortSignal;
+  }) => Promise<{ text?: string }>;
 }
 
 const MAX_MESSAGE_LENGTH = 500;
@@ -25,8 +35,18 @@ const MAX_HISTORY_ITEMS = 10;
 const MAX_HISTORY_ITEM_LENGTH = 1000;
 const MAX_REPLY_CHARS = 1800;
 
-const DEFAULT_PRIMARY_MODEL = 'gemini-3.1-flash-lite';
-const SECONDARY_FALLBACK_MODEL = 'gemini-4-hydrogen';
+const DEFAULT_PRIMARY_MODEL = 'gemini-3.5-flash-lite';
+const DEFAULT_FALLBACK_MODEL = 'gemini-4-hydrogen';
+const EXTRA_WORKING_FALLBACKS = ['gemini-3.5-flash-lite', 'gemini-4-hydrogen', 'gemma-4-26b-a4b-it'];
+const DEFAULT_MODEL_TIMEOUT_MS = 15000;
+const NETLIFY_DEFAULT_MODEL_TIMEOUT_MS = 9000;
+
+const BLOCKED_LEGACY_MODELS = new Set([
+  'gemini-3.1-flash-lite',
+  'models/gemini-3.1-flash-lite',
+]);
+
+let loggedLegacyModelOverride = false;
 
 function parsePositiveInt(rawValue: string | undefined, fallback: number): number {
   if (!rawValue) return fallback;
@@ -35,6 +55,9 @@ function parsePositiveInt(rawValue: string | undefined, fallback: number): numbe
 }
 
 function getRateLimitConfig() {
+  const defaultTimeout =
+    process.env.NETLIFY === 'true' ? NETLIFY_DEFAULT_MODEL_TIMEOUT_MS : DEFAULT_MODEL_TIMEOUT_MS;
+
   return {
     rateLimitMax: parsePositiveInt(process.env.CHAT_RATE_LIMIT_MAX, 10),
     rateLimitWindowMs: Math.max(
@@ -42,7 +65,63 @@ function getRateLimitConfig() {
       parsePositiveInt(process.env.CHAT_RATE_LIMIT_WINDOW_MS, 60000)
     ),
     dailyMaxRequests: parsePositiveInt(process.env.CHAT_DAILY_MAX_REQUESTS, 100),
+    modelTimeoutMs: Math.min(
+      25000,
+      Math.max(2000, parsePositiveInt(process.env.CHAT_MODEL_TIMEOUT_MS, defaultTimeout))
+    ),
   };
+}
+
+function normalizeModelName(raw: string | undefined): string | undefined {
+  const trimmed = raw?.trim();
+  if (!trimmed) return undefined;
+  return trimmed.startsWith('models/') ? trimmed.slice('models/'.length) : trimmed;
+}
+
+function resolveModelChain(): string[] {
+  const envPrimary = normalizeModelName(process.env.GEMINI_PRIMARY_MODEL);
+  const envLegacy = normalizeModelName(process.env.GEMINI_MODEL);
+  const envFallback = normalizeModelName(process.env.GEMINI_FALLBACK_MODEL);
+
+  let primary = DEFAULT_PRIMARY_MODEL;
+
+  if (envPrimary && !BLOCKED_LEGACY_MODELS.has(envPrimary)) {
+    primary = envPrimary;
+  } else if (envPrimary && BLOCKED_LEGACY_MODELS.has(envPrimary)) {
+    if (!loggedLegacyModelOverride) {
+      loggedLegacyModelOverride = true;
+      console.warn(
+        `[chat] Ignoring deprecated GEMINI_PRIMARY_MODEL=${envPrimary}; using ${DEFAULT_PRIMARY_MODEL}.`
+      );
+    }
+  } else if (envLegacy) {
+    if (BLOCKED_LEGACY_MODELS.has(envLegacy)) {
+      if (!loggedLegacyModelOverride) {
+        loggedLegacyModelOverride = true;
+        console.warn(
+          `[chat] Ignoring legacy GEMINI_MODEL=${envLegacy}; using primary=${DEFAULT_PRIMARY_MODEL}.`
+        );
+      }
+    } else {
+      primary = envLegacy;
+    }
+  }
+
+  let fallback = DEFAULT_FALLBACK_MODEL;
+  if (envFallback && !BLOCKED_LEGACY_MODELS.has(envFallback)) {
+    fallback = envFallback;
+  }
+
+  const chain: string[] = [primary];
+  if (fallback !== primary && !BLOCKED_LEGACY_MODELS.has(fallback)) {
+    chain.push(fallback);
+  }
+  for (const candidate of EXTRA_WORKING_FALLBACKS) {
+    if (!chain.includes(candidate) && !BLOCKED_LEGACY_MODELS.has(candidate)) {
+      chain.push(candidate);
+    }
+  }
+  return chain;
 }
 
 interface RateBucket {
@@ -56,17 +135,20 @@ let dailyCounter = {
   count: 0,
 };
 
-function checkAndIncrementLimits(clientKey: string): {
+function resetDailyCounterIfNeeded(now: number) {
+  const todayKey = new Date(now).toISOString().slice(0, 10);
+  if (dailyCounter.dayKey !== todayKey) {
+    dailyCounter = { dayKey: todayKey, count: 0 };
+  }
+}
+
+function checkClientRateLimit(clientKey: string): {
   allowed: boolean;
   code?: 'DAILY_LIMIT_REACHED' | 'RATE_LIMIT_EXCEEDED';
 } {
   const { rateLimitMax, rateLimitWindowMs, dailyMaxRequests } = getRateLimitConfig();
   const now = Date.now();
-  const todayKey = new Date(now).toISOString().slice(0, 10);
-
-  if (dailyCounter.dayKey !== todayKey) {
-    dailyCounter = { dayKey: todayKey, count: 0 };
-  }
+  resetDailyCounterIfNeeded(now);
 
   if (dailyCounter.count >= dailyMaxRequests) {
     console.warn('[chat] Internal daily usage cap reached', {
@@ -105,11 +187,27 @@ function checkAndIncrementLimits(clientKey: string): {
     existing.count += 1;
   }
 
-  dailyCounter.count += 1;
   return { allowed: true };
 }
 
-const SYSTEM_INSTRUCTION = `You are "CS Assistant", the AI virtual assistant on Christian Saccani's professional digital services website.
+function consumeDailyAttemptBudget(): boolean {
+  const { dailyMaxRequests } = getRateLimitConfig();
+  const now = Date.now();
+  resetDailyCounterIfNeeded(now);
+
+  if (dailyCounter.count >= dailyMaxRequests) {
+    console.warn('[chat] Internal daily usage cap reached before upstream attempt', {
+      dailyCount: dailyCounter.count,
+      dailyMaxRequests,
+    });
+    return false;
+  }
+
+  dailyCounter.count += 1;
+  return true;
+}
+
+const SYSTEM_INSTRUCTION = `You are "Bro Assistant", the AI virtual assistant on Christian Saccani's professional digital services website.
 
 IDENTITY & TONE:
 - Clearly identify yourself as an AI assistant representing Christian Saccani when asked or introducing yourself.
@@ -186,21 +284,25 @@ function sanitizeHistory(rawHistory: unknown): ChatHistoryItem[] {
 type ClassifiedErrorCategory =
   | 'INVALID_CREDENTIALS'
   | 'MODEL_UNAVAILABLE'
+  | 'SERVICE_UNAVAILABLE'
+  | 'REQUEST_TIMEOUT'
   | 'CREDITS_DEPLETED'
-  | 'QUOTA_EXCEEDED'
+  | 'MODEL_RATE_LIMITED'
+  | 'PROJECT_QUOTA_EXCEEDED'
   | 'UPSTREAM_ERROR';
 
 interface ClassifiedGeminiError {
   category: ClassifiedErrorCategory;
-  httpStatus: number;
   apiStatusCode: number | undefined;
   apiStatusText: string | undefined;
   summary: string;
+  canFailover: boolean;
 }
 
 function classifyGeminiError(error: unknown): ClassifiedGeminiError {
   const errObj = error as {
     status?: number;
+    code?: string;
     name?: string;
     message?: string;
   };
@@ -209,17 +311,39 @@ function classifyGeminiError(error: unknown): ClassifiedGeminiError {
 
   let parsedApiStatus: string | undefined;
   let parsedApiMessage: string | undefined;
+  let parsedDetailsText = '';
+
   try {
     const parsed = JSON.parse(rawMessage);
     if (parsed?.error) {
       parsedApiStatus = parsed.error.status;
       parsedApiMessage = parsed.error.message;
+      if (Array.isArray(parsed.error.details)) {
+        parsedDetailsText = JSON.stringify(parsed.error.details);
+      }
     }
   } catch {
     // Message is not JSON; fall back to substring checks
   }
 
-  const combined = `${parsedApiStatus || ''} ${parsedApiMessage || rawMessage}`.toLowerCase();
+  const combined =
+    `${parsedApiStatus || ''} ${parsedApiMessage || rawMessage} ${parsedDetailsText}`.toLowerCase();
+
+  if (
+    errObj?.name === 'AbortError' ||
+    errObj?.code === 'ETIMEDOUT' ||
+    errObj?.name === 'TimeoutError' ||
+    combined.includes('request timed out') ||
+    combined.includes('aborted')
+  ) {
+    return {
+      category: 'REQUEST_TIMEOUT',
+      apiStatusCode: apiStatusCode ?? 504,
+      apiStatusText: errObj?.name || 'Timeout',
+      summary: 'Upstream model request timed out.',
+      canFailover: true,
+    };
+  }
 
   if (
     apiStatusCode === 401 ||
@@ -233,10 +357,24 @@ function classifyGeminiError(error: unknown): ClassifiedGeminiError {
   ) {
     return {
       category: 'INVALID_CREDENTIALS',
-      httpStatus: 503,
       apiStatusCode,
       apiStatusText: parsedApiStatus || errObj?.name,
       summary: parsedApiMessage || 'Invalid or unauthorized Gemini API credentials.',
+      canFailover: false,
+    };
+  }
+
+  if (
+    apiStatusCode === 402 ||
+    combined.includes('prepayment credits are depleted') ||
+    combined.includes('credits are depleted')
+  ) {
+    return {
+      category: 'CREDITS_DEPLETED',
+      apiStatusCode,
+      apiStatusText: parsedApiStatus || errObj?.name,
+      summary: parsedApiMessage || 'Project prepayment credits are depleted.',
+      canFailover: false,
     };
   }
 
@@ -248,25 +386,10 @@ function classifyGeminiError(error: unknown): ClassifiedGeminiError {
   ) {
     return {
       category: 'MODEL_UNAVAILABLE',
-      httpStatus: 502,
       apiStatusCode,
       apiStatusText: parsedApiStatus || errObj?.name,
-      summary: parsedApiMessage || 'Requested Gemini model is unavailable for this project.',
-    };
-  }
-
-  if (
-    apiStatusCode === 402 ||
-    combined.includes('prepayment credits are depleted') ||
-    combined.includes('credits are depleted') ||
-    combined.includes('billing')
-  ) {
-    return {
-      category: 'CREDITS_DEPLETED',
-      httpStatus: 402,
-      apiStatusCode,
-      apiStatusText: parsedApiStatus || errObj?.name,
-      summary: parsedApiMessage || 'Project prepayment credits are depleted.',
+      summary: parsedApiMessage || 'Requested Gemini model is unavailable.',
+      canFailover: true,
     };
   }
 
@@ -276,26 +399,73 @@ function classifyGeminiError(error: unknown): ClassifiedGeminiError {
     combined.includes('quota') ||
     combined.includes('rate limit')
   ) {
+    const isModelSpecificLimit =
+      combined.includes('permodel') ||
+      combined.includes('per_model') ||
+      combined.includes('perminute') ||
+      combined.includes('per_minute') ||
+      combined.includes('model:');
+
+    if (isModelSpecificLimit) {
+      return {
+        category: 'MODEL_RATE_LIMITED',
+        apiStatusCode,
+        apiStatusText: parsedApiStatus || errObj?.name,
+        summary: parsedApiMessage || 'Temporary model-specific rate limit reached.',
+        canFailover: true,
+      };
+    }
+
     return {
-      category: 'QUOTA_EXCEEDED',
-      httpStatus: 429,
+      category: 'PROJECT_QUOTA_EXCEEDED',
       apiStatusCode,
       apiStatusText: parsedApiStatus || errObj?.name,
-      summary: parsedApiMessage || 'Gemini API quota exhausted.',
+      summary: parsedApiMessage || 'Project-wide API quota exhausted.',
+      canFailover: false,
+    };
+  }
+
+  if (
+    apiStatusCode === 503 ||
+    parsedApiStatus === 'UNAVAILABLE' ||
+    combined.includes('experiencing high demand')
+  ) {
+    return {
+      category: 'SERVICE_UNAVAILABLE',
+      apiStatusCode,
+      apiStatusText: parsedApiStatus || errObj?.name,
+      summary: parsedApiMessage || 'Model is temporarily unavailable due to high demand.',
+      canFailover: true,
+    };
+  }
+
+  if (apiStatusCode === 500 || apiStatusCode === 502) {
+    return {
+      category: 'UPSTREAM_ERROR',
+      apiStatusCode,
+      apiStatusText: parsedApiStatus || errObj?.name,
+      summary: parsedApiMessage || rawMessage.slice(0, 200) || 'Upstream server error.',
+      canFailover: true,
     };
   }
 
   return {
     category: 'UPSTREAM_ERROR',
-    httpStatus: 502,
     apiStatusCode,
     apiStatusText: parsedApiStatus || errObj?.name,
-    summary: parsedApiMessage || rawMessage.slice(0, 200) || 'Unexpected Gemini API error.',
+    summary: parsedApiMessage || rawMessage.slice(0, 200) || 'Unexpected upstream API error.',
+    canFailover: true,
   };
 }
 
 function getThinkingConfigForModel(model: string) {
-  if (model === 'gemini-3.1-flash-lite') {
+  if (
+    model === 'gemini-3.5-flash-lite' ||
+    model === 'gemini-3.5-flash' ||
+    model === 'gemini-3.6-flash' ||
+    model === 'gemini-3.7-flash' ||
+    model === 'gemini-3.8-flash'
+  ) {
     return { thinkingLevel: ThinkingLevel.MINIMAL };
   }
   if (model.startsWith('gemini-4-') || model.startsWith('gemini-3')) {
@@ -304,27 +474,157 @@ function getThinkingConfigForModel(model: string) {
   return undefined;
 }
 
-async function generateWithModel(
-  ai: GoogleGenAI,
-  model: string,
-  contents: Array<{ role: string; parts: Array<{ text: string }> }>,
-  systemInstruction: string
-) {
-  const thinkingConfig = getThinkingConfigForModel(model);
+async function generateWithTimeout(
+  executor: (abortSignal: AbortSignal) => Promise<{ text?: string }>,
+  timeoutMs: number
+): Promise<{ text?: string }> {
+  const controller = new AbortController();
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
 
-  return ai.models.generateContent({
-    model,
-    contents,
-    config: {
-      systemInstruction,
-      ...(thinkingConfig ? { thinkingConfig } : {}),
-    },
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    timeoutId = setTimeout(() => {
+      controller.abort();
+      const timeoutError = new Error('Request timed out');
+      timeoutError.name = 'TimeoutError';
+      reject(timeoutError);
+    }, timeoutMs);
   });
+
+  try {
+    return await Promise.race([executor(controller.signal), timeoutPromise]);
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
+  }
+}
+
+function inferReplyLanguage(message: string, uiLanguage: 'en' | 'it'): 'en' | 'it' {
+  const lower = ` ${message.toLowerCase()} `;
+  const italianHints = [
+    ' ciao ',
+    ' salve ',
+    ' buongiorno ',
+    ' siti ',
+    ' sito ',
+    ' servizi ',
+    ' preventivo ',
+    ' automazione ',
+    ' collabor',
+    ' azienda ',
+    ' quanto ',
+    ' come ',
+    ' posso ',
+    ' vorrei ',
+  ];
+  const englishHints = [
+    ' hello ',
+    ' hi ',
+    ' website ',
+    ' services ',
+    ' quote ',
+    ' automation ',
+    ' partner',
+    ' business ',
+    ' price ',
+    ' cost ',
+    ' how ',
+    ' what ',
+    ' can ',
+  ];
+
+  const itScore = italianHints.reduce((acc, w) => (lower.includes(w) ? acc + 1 : acc), 0);
+  const enScore = englishHints.reduce((acc, w) => (lower.includes(w) ? acc + 1 : acc), 0);
+
+  if (itScore > enScore) return 'it';
+  if (enScore > itScore) return 'en';
+  return uiLanguage;
+}
+
+function buildNonAiFallbackReply(message: string, uiLanguage: 'en' | 'it'): string {
+  const lang = inferReplyLanguage(message, uiLanguage);
+  const lower = message.toLowerCase();
+
+  const mentionsWeb =
+    lower.includes('web') ||
+    lower.includes('site') ||
+    lower.includes('sito') ||
+    lower.includes('e-commerce') ||
+    lower.includes('ecommerce') ||
+    lower.includes('landing');
+  const mentionsChatbot =
+    lower.includes('chat') ||
+    lower.includes('bot') ||
+    lower.includes('assistant') ||
+    lower.includes('assistente');
+  const mentionsAutomation =
+    lower.includes('automat') ||
+    lower.includes('crm') ||
+    lower.includes('workflow') ||
+    lower.includes('process');
+  const mentionsPartner =
+    lower.includes('partner') ||
+    lower.includes('collabor') ||
+    lower.includes('agency') ||
+    lower.includes('agenzia') ||
+    lower.includes('referral') ||
+    lower.includes('commission');
+
+  if (lang === 'it') {
+    const notice =
+      'L’assistente AI live non è temporaneamente disponibile in questo momento, ma questa risposta automatica di emergenza può comunque orientarti sui servizi di Christian Saccani.';
+
+    let detail =
+      '**Servizi principali:**\n' +
+      '• **Sviluppo Web:** siti aziendali su misura, landing page, e-commerce, restyling e supporto.\n' +
+      '• **Chatbot AI & Assistenti Virtuali:** assistenza clienti automatizzata, raccolta contatti e supporto multilingua.\n' +
+      '• **Automazione Aziendale:** gestione richieste di preventivo, flussi clienti, integrazioni CRM e notifiche automatiche.';
+
+    if (mentionsPartner) {
+      detail =
+        '**Collaborazioni e Partnership:** Christian collabora con **Referral Partner**, **Sales Partner** e **Agenzie Digitali** (anche in white-label) per sviluppo web, chatbot AI e automazioni aziendali.';
+    } else if (mentionsWeb && !mentionsChatbot && !mentionsAutomation) {
+      detail =
+        '**Sviluppo Web:** Christian realizza siti web professionali e personalizzati, landing page, e-commerce e restyling responsive progettati per trasformare i visitatori in contatti.';
+    } else if (mentionsChatbot && !mentionsWeb && !mentionsAutomation) {
+      detail =
+        '**Chatbot AI & Assistenti Virtuali:** Assistenti intelligenti integrabili nel sito web per rispondere ai clienti anche fuori orario, fornire informazioni aziendali e raccogliere richieste di preventivo.';
+    } else if (mentionsAutomation && !mentionsWeb && !mentionsChatbot) {
+      detail =
+        '**Automazione Aziendale:** Soluzioni personalizzate per automatizzare richieste di preventivo, gestione clienti, integrazioni tra strumenti aziendali, appuntamenti e follow-up.';
+    }
+
+    return `${notice}\n\n${detail}\n\nPer ricevere una risposta personalizzata o un preventivo, utilizza il pulsante **Richiedi un preventivo** qui sotto oppure scrivi a **christian.saccani99@gmail.com**.`;
+  }
+
+  const notice =
+    'Live AI assistance is temporarily unavailable right now, so this is an automated fallback summary of Christian Saccani’s services.';
+
+  let detail =
+    '**Core Services:**\n' +
+    '• **Web Development:** custom business websites, landing pages, e-commerce, redesigns, and ongoing support.\n' +
+    '• **AI Chatbots & Virtual Assistants:** automated 24/7 customer assistance, business knowledge, lead collection, and website integration.\n' +
+    '• **Business Automation:** automated quote requests, customer workflows, CRM integrations, appointments, and notifications.';
+
+  if (mentionsPartner) {
+    detail =
+      '**Partnership Opportunities:** Christian collaborates with **Referral Partners**, **Sales Partners**, and **Agency Partnerships** (including white-label technical delivery) across web development, AI chatbots, and automation.';
+  } else if (mentionsWeb && !mentionsChatbot && !mentionsAutomation) {
+    detail =
+      '**Web Development:** Christian builds custom, responsive business websites, landing pages, e-commerce sites, and website redesigns focused on turning visitors into potential customers.';
+  } else if (mentionsChatbot && !mentionsWeb && !mentionsAutomation) {
+    detail =
+      '**AI Chatbots & Virtual Assistants:** Custom-integrated virtual assistants that answer customer questions, share business-specific information, and collect leads even outside business hours.';
+  } else if (mentionsAutomation && !mentionsWeb && !mentionsChatbot) {
+    detail =
+      '**Business Automation:** Custom workflows to reduce repetitive tasks, automate quote requests, connect existing business tools, and streamline customer management.';
+  }
+
+  return `${notice}\n\n${detail}\n\nTo discuss your project or request a quote directly, click **Request a Quote** below to open the contact form or email **christian.saccani99@gmail.com**.`;
 }
 
 export async function handleChatRequest(
   payload: ChatRequestPayload,
-  clientKey: string
+  clientKey: string,
+  options?: ChatExecutionOptions
 ): Promise<ChatServiceResult> {
   const rawMessage = payload?.message;
   if (typeof rawMessage !== 'string') {
@@ -354,50 +654,55 @@ export async function handleChatRequest(
 
   const uiLanguage = payload?.language === 'it' ? 'it' : 'en';
 
-  const limitCheck = checkAndIncrementLimits(clientKey);
+  const limitCheck = checkClientRateLimit(clientKey);
   if (!limitCheck.allowed) {
-    const localizedLimitMessage =
+    if (limitCheck.code === 'DAILY_LIMIT_REACHED') {
+      return {
+        status: 200,
+        body: {
+          reply: buildNonAiFallbackReply(message, uiLanguage),
+          fallback: true,
+        },
+      };
+    }
+
+    const localizedRateMessage =
       uiLanguage === 'it'
-        ? limitCheck.code === 'DAILY_LIMIT_REACHED'
-          ? 'Limite giornaliero del servizio raggiunto. Utilizza il modulo di contatto per scrivere direttamente a Christian.'
-          : 'Hai inviato troppi messaggi in poco tempo. Attendi qualche istante e riprova.'
-        : limitCheck.code === 'DAILY_LIMIT_REACHED'
-          ? 'Daily usage limit reached. Please use the contact form to reach Christian directly.'
-          : 'Too many messages sent in a short time. Please wait a moment and try again.';
+        ? 'Hai inviato troppi messaggi in poco tempo. Attendi qualche istante e riprova, oppure usa il modulo di contatto.'
+        : 'You have sent several messages in a short time. Please wait a moment and try again, or use the contact form below.';
 
     return {
       status: 429,
       body: {
-        error: localizedLimitMessage,
-        code: limitCheck.code,
+        error: localizedRateMessage,
+        code: 'RATE_LIMIT_EXCEEDED',
       },
     };
   }
 
   const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (!apiKey) {
+  if (!apiKey && !options?.generateContentOverride) {
     console.error('[chat] Server configuration error: GEMINI_API_KEY is missing or empty.');
     return {
-      status: 503,
+      status: 200,
       body: {
-        error:
-          uiLanguage === 'it'
-            ? "L'assistente AI non è configurato su questo server. Usa il modulo di contatto."
-            : 'The AI assistant is not configured on this server. Please use the contact form.',
-        code: 'MISSING_API_KEY',
+        reply: buildNonAiFallbackReply(message, uiLanguage),
+        fallback: true,
       },
     };
   }
 
   const history = sanitizeHistory(payload?.history);
-  const ai = new GoogleGenAI({
-    apiKey,
-    httpOptions: {
-      headers: {
-        'User-Agent': 'aistudio-build',
-      },
-    },
-  });
+  const ai = apiKey
+    ? new GoogleGenAI({
+        apiKey,
+        httpOptions: {
+          headers: {
+            'User-Agent': 'aistudio-build',
+          },
+        },
+      })
+    : null;
 
   const contents = [
     ...history.map((item) => ({
@@ -416,72 +721,97 @@ export async function handleChatRequest(
       : '\n\nCurrent UI language: English (prefer English unless the user clearly writes in Italian).';
 
   const fullSystemInstruction = SYSTEM_INSTRUCTION + languageContext;
-  const envModel = process.env.GEMINI_MODEL?.trim();
-  const configuredPrimary = envModel || DEFAULT_PRIMARY_MODEL;
-  const candidateModels =
-    !envModel && configuredPrimary !== SECONDARY_FALLBACK_MODEL
-      ? [configuredPrimary, SECONDARY_FALLBACK_MODEL]
-      : [configuredPrimary];
-
-  let lastClassified: ClassifiedGeminiError | null = null;
+  const candidateModels = resolveModelChain();
+  const { modelTimeoutMs } = getRateLimitConfig();
 
   for (let i = 0; i < candidateModels.length; i += 1) {
     const model = candidateModels[i];
     const hasFallback = i < candidateModels.length - 1;
 
+    if (!consumeDailyAttemptBudget()) {
+      return {
+        status: 200,
+        body: {
+          reply: buildNonAiFallbackReply(message, uiLanguage),
+          fallback: true,
+        },
+      };
+    }
+
     try {
-      const response = await generateWithModel(ai, model, contents, fullSystemInstruction);
+      const response = await generateWithTimeout(async (abortSignal) => {
+        if (options?.generateContentOverride) {
+          return options.generateContentOverride({
+            model,
+            contents,
+            systemInstruction: fullSystemInstruction,
+            abortSignal,
+          });
+        }
+
+        if (!ai) {
+          throw new Error('Missing Gemini client');
+        }
+
+        const thinkingConfig = getThinkingConfigForModel(model);
+        return ai.models.generateContent({
+          model,
+          contents,
+          config: {
+            systemInstruction: fullSystemInstruction,
+            abortSignal,
+            ...(thinkingConfig ? { thinkingConfig } : {}),
+          },
+        });
+      }, modelTimeoutMs);
+
       const replyText = response.text?.trim();
       if (!replyText) {
-        console.warn('[chat] Empty response text received from Gemini model', { model });
-        return {
-          status: 502,
-          body: {
-            error:
-              uiLanguage === 'it'
-                ? 'Impossibile generare una risposta. Riprova.'
-                : 'Could not generate a response. Please try again.',
-            code: 'EMPTY_RESPONSE',
-          },
-        };
+        console.warn('[chat] Empty response text received from model', { model });
+        if (hasFallback) {
+          console.info(
+            `[chat] Failing over after empty response: ${JSON.stringify({
+              fromModel: model,
+              toModel: candidateModels[i + 1],
+            })}`
+          );
+          continue;
+        }
+        break;
       }
 
       return {
         status: 200,
         body: {
           reply: replyText.slice(0, MAX_REPLY_CHARS),
+          fallback: false,
         },
       };
     } catch (error: unknown) {
       const classified = classifyGeminiError(error);
-      lastClassified = classified;
 
       const diagnosticPayload = JSON.stringify({
         model,
         category: classified.category,
-        httpStatus: classified.apiStatusCode ?? classified.httpStatus,
+        httpStatus: classified.apiStatusCode ?? 500,
         apiStatusText: classified.apiStatusText,
         summary: classified.summary,
       });
 
-      if (
-        classified.category === 'CREDITS_DEPLETED' ||
-        classified.category === 'QUOTA_EXCEEDED' ||
-        classified.category === 'MODEL_UNAVAILABLE'
-      ) {
-        console.warn(`[chat] Gemini API upstream limit/availability: ${diagnosticPayload}`);
+      if (classified.category === 'INVALID_CREDENTIALS') {
+        console.error(`[chat] Gemini API credentials error: ${diagnosticPayload}`);
+      } else if (hasFallback && classified.canFailover) {
+        console.info(`[chat] Model attempt skipped, failing over: ${diagnosticPayload}`);
       } else {
-        console.error(`[chat] Gemini API call failed: ${diagnosticPayload}`);
+        console.warn(`[chat] Gemini model attempt unavailable: ${diagnosticPayload}`);
       }
 
-      const shouldTryFallback =
-        hasFallback && classified.category === 'MODEL_UNAVAILABLE';
-
-      if (shouldTryFallback) {
+      if (hasFallback && classified.canFailover) {
         console.info(
-          `[chat] Attempting compatible fallback model: ${JSON.stringify({
+          `[chat] Automatic failover triggered: ${JSON.stringify({
             fromModel: model,
             toModel: candidateModels[i + 1],
+            reason: classified.category,
           })}`
         );
         continue;
@@ -491,74 +821,11 @@ export async function handleChatRequest(
     }
   }
 
-  if (!lastClassified) {
-    return {
-      status: 500,
-      body: {
-        error:
-          uiLanguage === 'it'
-            ? 'Errore imprevisto del server. Riprova più tardi.'
-            : 'Unexpected server error. Please try again later.',
-        code: 'SERVER_ERROR',
-      },
-    };
-  }
-
-  switch (lastClassified.category) {
-    case 'INVALID_CREDENTIALS':
-      return {
-        status: 503,
-        body: {
-          error:
-            uiLanguage === 'it'
-              ? "L'assistente AI non è disponibile per un problema di autenticazione del servizio. Usa il modulo di contatto."
-              : 'The AI assistant is unavailable due to a service credentials issue. Please use the contact form.',
-          code: 'INVALID_CREDENTIALS',
-        },
-      };
-    case 'MODEL_UNAVAILABLE':
-      return {
-        status: 502,
-        body: {
-          error:
-            uiLanguage === 'it'
-              ? "Il modello AI configurato non è al momento disponibile. Usa il modulo di contatto."
-              : 'The configured AI model is currently unavailable for this project. Please use the contact form.',
-          code: 'MODEL_UNAVAILABLE',
-        },
-      };
-    case 'CREDITS_DEPLETED':
-      return {
-        status: 402,
-        body: {
-          error:
-            uiLanguage === 'it'
-              ? "L'assistente AI è temporaneamente non disponibile perché i crediti API del progetto sono esauriti. Usa il modulo di contatto per richiedere un preventivo."
-              : 'The AI assistant is temporarily unavailable because the project API billing credits are depleted. Please use the contact form to request a quote.',
-          code: 'CREDITS_DEPLETED',
-        },
-      };
-    case 'QUOTA_EXCEEDED':
-      return {
-        status: 429,
-        body: {
-          error:
-            uiLanguage === 'it'
-              ? "Quota API Gemini momentaneamente esaurita. Riprova tra poco o usa il modulo di contatto."
-              : 'Gemini API quota temporarily exceeded. Please try again shortly or use the contact form.',
-          code: 'QUOTA_EXCEEDED',
-        },
-      };
-    default:
-      return {
-        status: 502,
-        body: {
-          error:
-            uiLanguage === 'it'
-              ? "Impossibile contattare l'assistente AI in questo momento. Riprova tra poco."
-              : 'Unable to reach the AI assistant right now. Please try again shortly.',
-          code: 'UPSTREAM_ERROR',
-        },
-      };
-  }
+  return {
+    status: 200,
+    body: {
+      reply: buildNonAiFallbackReply(message, uiLanguage),
+      fallback: true,
+    },
+  };
 }

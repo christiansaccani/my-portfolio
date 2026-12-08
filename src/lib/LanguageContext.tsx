@@ -86,7 +86,7 @@ export const translations = {
       error: 'Error! Try again.',
     },
     chatbot: {
-      name: 'CS Assistant',
+      name: 'Bro Assistant',
       subtitle: 'Digital Solutions Assistant',
       welcome:
         "Hi! I'm Christian's virtual assistant. I can help you explore his services, learn about completed projects or find the right digital solution for your business. How can I help you?",
@@ -102,8 +102,8 @@ export const translations = {
       errorFallback: 'Something went wrong while contacting the assistant.',
       retry: 'Retry',
       quoteCta: 'Request a Quote',
-      openLabel: 'Open CS Assistant',
-      closeLabel: 'Close CS Assistant',
+      openLabel: 'Open Bro Assistant',
+      closeLabel: 'Close Bro Assistant',
       aiNotice: 'AI Assistant · Powered by Gemini',
     },
     footer: {
@@ -192,7 +192,7 @@ export const translations = {
       error: 'Errore! Riprova.',
     },
     chatbot: {
-      name: 'CS Assistant',
+      name: 'Bro Assistant',
       subtitle: 'Assistente per soluzioni digitali',
       welcome:
         'Ciao! Sono l’assistente virtuale di Christian. Posso aiutarti a scoprire i suoi servizi, conoscere i progetti realizzati o individuare la soluzione digitale più adatta alla tua attività. Come posso aiutarti?',
@@ -208,8 +208,8 @@ export const translations = {
       errorFallback: "Si è verificato un problema nel contattare l'assistente.",
       retry: 'Riprova',
       quoteCta: 'Richiedi un preventivo',
-      openLabel: 'Apri CS Assistant',
-      closeLabel: 'Chiudi CS Assistant',
+      openLabel: 'Apri Bro Assistant',
+      closeLabel: 'Chiudi Bro Assistant',
       aiNotice: 'Assistente AI · Basato su Gemini',
     },
     footer: {
