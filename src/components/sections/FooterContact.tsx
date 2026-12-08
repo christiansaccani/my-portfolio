@@ -1,7 +1,7 @@
 import { motion, AnimatePresence } from 'motion/react';
 import { Section, Card, Button } from '../ui/Layout';
-import { TESTIMONIALS, SOCIAL_LINKS } from '@/src/constants';
-import { Mail, Linkedin, Github, Send, MessageSquare, X } from 'lucide-react';
+import { SOCIAL_LINKS } from '@/src/constants';
+import { Mail, Linkedin, Github, Send, X } from 'lucide-react';
 import React, { useState } from 'react';
 import { useLanguage } from '@/src/lib/LanguageContext';
 
@@ -161,40 +161,44 @@ export function Footer() {
   return (
     <footer className="bg-black py-20 border-t border-neutral-900">
       <div className="container mx-auto px-6">
-        <div className="flex flex-col md:flex-row justify-between items-center gap-12">
-          <div className="text-center md:text-left">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-12">
+          <div className="text-center md:text-left mx-auto md:mx-0">
             <a href="#home" className="text-2xl font-light tracking-[0.3em] uppercase block mb-4 cursor-pointer">
               Christian <span className="text-neutral-600">Saccani</span>
             </a>
             <p className="text-neutral-500 text-sm max-w-xs font-light">
-               {language === 'en' ? 'Crafting scalable digital experiences with precision and passion.' : 'Creazione di esperienze digitali scalabili con precisione e passione.'}
+              {t('footer.tagline')}
             </p>
           </div>
           
-          <div className="flex gap-12">
+          <div className="flex gap-12 mx-auto md:mx-0">
              <div className="space-y-4">
                <p className="text-[10px] uppercase tracking-widest text-neutral-700 font-bold">{t('footer.navigation')}</p>
                <ul className="space-y-2 text-xs text-neutral-400">
-                 <li><a href="#home" className="hover:text-white transition-colors cursor-pointer">{t('nav.about')}</a></li>
-                 <li><a href="#projects" className="hover:text-white transition-colors cursor-pointer">{t('nav.projects')}</a></li>
                  <li><a href="#services" className="hover:text-white transition-colors cursor-pointer">{t('nav.services')}</a></li>
+                 <li><a href="#projects" className="hover:text-white transition-colors cursor-pointer">{t('nav.projects')}</a></li>
+                 <li><a href="#about" className="hover:text-white transition-colors cursor-pointer">{t('nav.about')}</a></li>
+                 <li><a href="#partnerships" className="hover:text-white transition-colors cursor-pointer">{t('nav.partnerships')}</a></li>
+                 <li><a href="#contact" className="hover:text-white transition-colors cursor-pointer">{t('nav.contact')}</a></li>
                </ul>
              </div>
              <div className="space-y-4">
                <p className="text-[10px] uppercase tracking-widest text-neutral-700 font-bold">{t('footer.resources')}</p>
                <ul className="space-y-2 text-xs text-neutral-400">
-                 <li><a href="https://www.linkedin.com/in/christian-saccani-a9445a208/" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors cursor-pointer">{t('footer.resume')}</a></li>
+                 <li><a href={SOCIAL_LINKS.linkedin} target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors cursor-pointer">{t('footer.linkedinProfile')}</a></li>
+                 <li><a href={SOCIAL_LINKS.github} target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors cursor-pointer">GitHub</a></li>
+                 <li><a href={`mailto:${SOCIAL_LINKS.email}`} className="hover:text-white transition-colors cursor-pointer">Email</a></li>
                </ul>
              </div>
           </div>
           
-          <div className="flex gap-4">
+          <div className="flex gap-4 mx-auto md:mx-0">
              {[
-               { Icon: Linkedin, href: SOCIAL_LINKS.linkedin },
-               { Icon: Github, href: SOCIAL_LINKS.github },
-               { Icon: Mail, href: `mailto:${SOCIAL_LINKS.email}` }
-             ].map(({ Icon, href }, i) => (
-                <a key={i} href={href} target="_blank" rel="noopener noreferrer" className="w-12 h-12 rounded-full border border-neutral-900 flex items-center justify-center text-neutral-500 hover:text-white hover:border-white transition-all cursor-pointer">
+               { Icon: Linkedin, href: SOCIAL_LINKS.linkedin, label: 'LinkedIn' },
+               { Icon: Github, href: SOCIAL_LINKS.github, label: 'GitHub' },
+               { Icon: Mail, href: `mailto:${SOCIAL_LINKS.email}`, label: 'Email' }
+             ].map(({ Icon, href, label }, i) => (
+                <a key={i} href={href} target="_blank" rel="noopener noreferrer" aria-label={label} className="w-12 h-12 rounded-full border border-neutral-900 flex items-center justify-center text-neutral-500 hover:text-white hover:border-white transition-all cursor-pointer">
                   <Icon size={18} />
                 </a>
              ))}

@@ -1,16 +1,17 @@
+export type ProjectCategory = 'Web Development' | 'Business Automation';
+
 export interface Project {
   id: string;
   title: string;
   description: string;
   image: string;
-  tags: string[];
-  category: 'Full-stack' | 'Frontend' | 'Backend' | 'E-commerce' | 'SaaS';
+  highlights: string[];
+  categories: ProjectCategory[];
   problemSolved: string;
   results: string;
   links: {
     demo: string;
-    github: string;
-    caseStudy: string;
+    caseStudy?: string;
   };
 }
 
@@ -19,29 +20,27 @@ export interface Service {
   title: string;
   description: string;
   icon: string;
+  capabilities: string[];
+  hasChatbotCta?: boolean;
 }
 
-export interface Experience {
+export interface ValueBenefit {
   id: string;
-  company: string;
-  role: string;
-  duration: string;
+  title: string;
   description: string;
-  type: 'Work' | 'Freelance' | 'Collaboration' | 'Project';
-}
-
-export interface Testimonial {
-  id: string;
-  name: string;
-  role: string;
-  company: string;
-  content: string;
-  avatar: string;
-}
-
-export interface TechSkill {
-  name: string;
-  level: number;
   icon: string;
+}
+
+export interface ApproachStep {
+  step: string;
+  title: string;
   description: string;
+  icon: string;
+}
+
+export interface PartnershipOption {
+  id: string;
+  title: string;
+  description: string;
+  icon: string;
 }

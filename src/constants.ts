@@ -1,149 +1,382 @@
-import { Project, Service, Experience, Testimonial, TechSkill } from './types';
+import {
+  Project,
+  Service,
+  ValueBenefit,
+  ApproachStep,
+  PartnershipOption,
+} from './types';
+
+export const TRANSLATED_SERVICES: Record<'en' | 'it', Service[]> = {
+  en: [
+    {
+      id: '1',
+      title: 'Web Development',
+      icon: 'Globe',
+      description:
+        'Professional, custom-built websites designed to strengthen your online presence and turn visitors into potential customers.',
+      capabilities: [
+        'Business websites',
+        'Landing pages',
+        'E-commerce websites',
+        'Website redesign',
+        'Responsive design',
+        'Maintenance and support',
+      ],
+    },
+    {
+      id: '2',
+      title: 'AI Chatbots & Virtual Assistants',
+      icon: 'Bot',
+      description:
+        'Intelligent virtual assistants that help businesses respond to customer inquiries, provide information and collect potential customer requests, even outside business hours.',
+      capabilities: [
+        'AI-powered chatbots',
+        'Automated customer assistance',
+        'Business-specific knowledge',
+        'Lead collection',
+        'Multilingual support',
+        'Website integration',
+      ],
+      hasChatbotCta: true,
+    },
+    {
+      id: '3',
+      title: 'Business Automation',
+      icon: 'Workflow',
+      description:
+        'Custom automated solutions designed to reduce repetitive tasks, simplify customer management and improve everyday business operations.',
+      capabilities: [
+        'Automated quote requests',
+        'Customer management workflows',
+        'CRM integrations',
+        'Appointment management',
+        'Automated notifications and follow-ups',
+        'Integration between existing business tools',
+      ],
+    },
+  ],
+  it: [
+    {
+      id: '1',
+      title: 'Sviluppo Web',
+      icon: 'Globe',
+      description:
+        'Siti web professionali e personalizzati, progettati per valorizzare la tua presenza online e trasformare i visitatori in potenziali clienti.',
+      capabilities: [
+        'Siti web aziendali',
+        'Landing page',
+        'Siti e-commerce',
+        'Restyling siti web',
+        'Design responsive',
+        'Manutenzione e supporto',
+      ],
+    },
+    {
+      id: '2',
+      title: 'Chatbot AI e Assistenti Virtuali',
+      icon: 'Bot',
+      description:
+        'Assistenti virtuali intelligenti che aiutano le aziende a rispondere alle richieste dei clienti, fornire informazioni e raccogliere nuovi contatti, anche fuori dagli orari lavorativi.',
+      capabilities: [
+        'Chatbot basati su AI',
+        'Assistenza clienti automatizzata',
+        'Conoscenza specifica del business',
+        'Raccolta contatti (lead)',
+        'Supporto multilingua',
+        'Integrazione sul sito web',
+      ],
+      hasChatbotCta: true,
+    },
+    {
+      id: '3',
+      title: 'Automazione Aziendale',
+      icon: 'Workflow',
+      description:
+        'Soluzioni automatizzate personalizzate per ridurre le attività ripetitive, semplificare la gestione dei clienti e migliorare i processi aziendali quotidiani.',
+      capabilities: [
+        'Richieste di preventivo automatizzate',
+        'Flussi di gestione clienti',
+        'Integrazioni CRM',
+        'Gestione appuntamenti',
+        'Notifiche e follow-up automatici',
+        'Integrazione tra strumenti aziendali esistenti',
+      ],
+    },
+  ],
+};
+
+export const TRANSLATED_VALUE_BENEFITS: Record<'en' | 'it', ValueBenefit[]> = {
+  en: [
+    {
+      id: '1',
+      title: 'Save Time',
+      description: 'Reduce repetitive manual tasks through intelligent automation.',
+      icon: 'Clock',
+    },
+    {
+      id: '2',
+      title: 'Generate Opportunities',
+      description:
+        'Create a professional digital presence designed to encourage potential customers to get in touch.',
+      icon: 'Target',
+    },
+    {
+      id: '3',
+      title: 'Improve Customer Experience',
+      description:
+        'Provide accessible information and automated assistance, even outside business hours.',
+      icon: 'MessageSquareHeart',
+    },
+    {
+      id: '4',
+      title: 'Simplify Business Operations',
+      description:
+        'Connect digital tools and streamline everyday customer management processes.',
+      icon: 'Layers',
+    },
+  ],
+  it: [
+    {
+      id: '1',
+      title: 'Risparmia tempo',
+      description:
+        'Riduci le attività manuali e ripetitive attraverso automazioni intelligenti.',
+      icon: 'Clock',
+    },
+    {
+      id: '2',
+      title: 'Genera nuove opportunità',
+      description:
+        'Costruisci una presenza digitale professionale progettata per favorire il contatto con potenziali clienti.',
+      icon: 'Target',
+    },
+    {
+      id: '3',
+      title: 'Migliora l\'esperienza dei clienti',
+      description:
+        'Offri informazioni accessibili e assistenza automatizzata, anche fuori dagli orari lavorativi.',
+      icon: 'MessageSquareHeart',
+    },
+    {
+      id: '4',
+      title: 'Semplifica la gestione aziendale',
+      description:
+        'Collega gli strumenti digitali e semplifica i processi quotidiani di gestione dei clienti.',
+      icon: 'Layers',
+    },
+  ],
+};
 
 export const TRANSLATED_PROJECTS: Record<'en' | 'it', Project[]> = {
   en: [
     {
       id: '1',
       title: 'Fonda Mentis',
-      description: 'A presentation for a local event in my town, developed in just a few days, fully tailored to the client’s requirements and designed to ensure direct engagement with the public.',
+      description:
+        'A custom website developed for Fonda Mentis to present its initiatives, promote events and communicate its identity through a professional digital experience.',
       image: '/images/fondamentis.png',
-      tags: ['CSS3', 'Javascript', 'Tailwind', 'API'],
-      category: 'Frontend',
-      problemSolved: 'Need for a clear and engaging presentation for a local event with tight deadlines and direct interaction requirements with the public.',
-      results: 'Delivered a complete presentation in a few days, aligned with client requirements and optimized for public engagement during the event.',
-      links: { demo: 'https://fondamentis.netlify.app/', github: '#', caseStudy: '#' }
+      highlights: [
+        'Professional digital presence',
+        'Event presentation',
+        'Responsive design',
+        'Custom development',
+      ],
+      categories: ['Web Development'],
+      problemSolved:
+        'Need for a clear, dedicated digital space to present initiatives, share event information and communicate the organization’s identity.',
+      results:
+        'Delivered a custom responsive website tailored to the event identity, making program details and initiatives clearly accessible to visitors.',
+      links: { demo: 'https://fondamentis.netlify.app/', caseStudy: '#' },
     },
     {
       id: '2',
-      title: 'SubSense',
-      description: 'A full-stack platform for centralized management of digital subscriptions. Track costs, monitor deadlines, and optimize budget with an AI-powered interface.',
-      image: '/images/subsense.png',
-      tags: ['React 19', 'TypeScript', 'Firebase', 'Gemini AI', 'Tailwind'],
-      category: 'Full-stack',
-      problemSolved: 'Users lose track of active subscriptions, leading to unwanted renewals and lack of visibility on recurring costs.',
-      results: 'Unified dashboard with AI analysis of spending, alternative suggestions, and a secure, polished UX.',
-      links: { demo: 'https://subsensedemo.netlify.app/', github: 'https://github.com/christiansaccani/subsense', caseStudy: '#' }
-    },
-    {
-      id: '3',
-      title: 'Kira Assistant',
-      description: 'An intelligent and minimal virtual assistant designed as an interactive interface for the portfolio. It guides users through tech skills, projects, and contacts in a natural and professional way.',
-      image: '/images/kira.png',
-      tags: ['React', 'Node.js', 'Gemini AI', 'Tailwind', 'Express'],
-      category: 'Full-stack',
-      problemSolved: 'Traditional portfolios are static and less engaging. Plus, integrating AI on the frontend exposes API keys to potential theft.',
-      results: 'A secure professional application with a Server-Side Proxy architecture, a fluid interface, and native Dark Mode.',
-      links: { demo: 'https://kira-ai-chatbot-341927641692.europe-west3.run.app/', github: 'https://github.com/christiansaccani/kira-aiassistant', caseStudy: '#' }
-    },
-    {
-      id: '4',
       title: 'Effe Catering',
-      description: 'A showcase website for a catering and events business, tailored to highlight its services, communicate its brand identity, and simplify the quotation request process.',
+      description:
+        'A custom website for a catering and events business, featuring multimedia galleries, service presentations and an integrated automated quote request system.',
       image: '/images/effe.png',
-      tags: ['Vue.js', 'JavaScript', 'Vite', 'Tailwind', 'Resend'],
-      category: 'Full-stack',
-      problemSolved: 'The need to establish a professional online presence, showcase catering services through visual content, and streamline the quotation request process.',
-      results: 'A modern, responsive, and custom-built website featuring photo galleries, video content, and a direct contact system designed to convert visitors into potential clients.',
-      links: { demo: 'https://effevents.it/', github: 'https://github.com/christiansaccani/Effe', caseStudy: '#' }
+      highlights: [
+        'Professional business website',
+        'Multimedia galleries',
+        'Customer inquiry collection',
+        'Automated quote request workflow',
+        'Email integration',
+      ],
+      categories: ['Web Development', 'Business Automation'],
+      problemSolved:
+        'Need to establish a professional online showcase for catering services and streamline how incoming customer quote requests are collected and forwarded.',
+      results:
+        'Built a custom responsive site with photo and video galleries paired with an automated email workflow that collects and forwards structured quote requests.',
+      links: { demo: 'https://effevents.it/', caseStudy: '#' },
     },
   ],
   it: [
     {
       id: '1',
       title: 'Fonda Mentis',
-      description: 'Una presentazione per un evento locale, sviluppata in pochi giorni, su misura per le esigenze del cliente e progettata per garantire un coinvolgimento diretto del pubblico.',
+      description:
+        'Un sito web personalizzato sviluppato per Fonda Mentis, progettato per presentare le sue iniziative, promuovere gli eventi e comunicare la sua identità attraverso un\'esperienza digitale professionale.',
       image: '/images/fondamentis.png',
-      tags: ['CSS3', 'Javascript', 'Tailwind', 'API'],
-      category: 'Frontend',
-      problemSolved: 'Necessità di una presentazione chiara e coinvolgente per un evento locale con scadenze strette e requisiti di interazione diretta con il pubblico.',
-      results: 'Presentazione completa consegnata in pochi giorni, allineata ai requisiti del cliente e ottimizzata per il coinvolgimento del pubblico durante l\'evento.',
-      links: { demo: 'https://fondamentis.netlify.app/', github: '#', caseStudy: '#' }
+      highlights: [
+        'Presenza digitale professionale',
+        'Presentazione eventi',
+        'Design responsive',
+        'Sviluppo su misura',
+      ],
+      categories: ['Web Development'],
+      problemSolved:
+        'Necessità di uno spazio digitale chiaro e dedicato per presentare le iniziative, condividere le informazioni sugli eventi e comunicare l\'identità del progetto.',
+      results:
+        'Realizzato un sito web responsive su misura in linea con l\'identità dell\'evento, rendendo programma e iniziative facilmente consultabili dai visitatori.',
+      links: { demo: 'https://fondamentis.netlify.app/', caseStudy: '#' },
     },
     {
       id: '2',
-      title: 'SubSense',
-      description: 'Una piattaforma full-stack per la gestione centralizzata degli abbonamenti digitali. Monitora costi, scadenze e ottimizza il budget con un\'interfaccia potenziata dall\'IA.',
-      image: '/images/subsense.png',
-      tags: ['React 19', 'TypeScript', 'Firebase', 'Gemini AI', 'Tailwind'],
-      category: 'Full-stack',
-      problemSolved: 'Gli utenti perdono traccia degli abbonamenti attivi, portando a rinnovi indesiderati e mancanza di visibilità sui costi ricorrenti.',
-      results: 'Dashboard unificata con analisi IA delle spese, suggerimenti di alternative e una UX sicura e curata.',
-      links: { demo: 'https://subsensedemo.netlify.app/', github: 'https://github.com/christiansaccani/subsense', caseStudy: '#' }
+      title: 'Effe Catering',
+      description:
+        'Un sito web personalizzato per un\'attività di catering ed eventi, con gallerie multimediali, presentazione dei servizi e un sistema integrato di gestione automatizzata delle richieste di preventivo.',
+      image: '/images/effe.png',
+      highlights: [
+        'Sito web aziendale professionale',
+        'Gallerie multimediali',
+        'Raccolta richieste clienti',
+        'Flusso automatizzato richieste preventivo',
+        'Integrazione email',
+      ],
+      categories: ['Web Development', 'Business Automation'],
+      problemSolved:
+        'Necessità di costruire una vetrina digitale professionale per i servizi di catering e semplificare la raccolta e l\'inoltro delle richieste di preventivo dei clienti.',
+      results:
+        'Realizzato un sito responsive su misura con gallerie foto e video, integrato con un flusso automatizzato via email per raccogliere e inoltrare le richieste di preventivo.',
+      links: { demo: 'https://effevents.it/', caseStudy: '#' },
+    },
+  ],
+};
+
+export const TRANSLATED_APPROACH: Record<'en' | 'it', ApproachStep[]> = {
+  en: [
+    {
+      step: '01',
+      title: 'Discovery',
+      description:
+        'Understand the client\'s business, requirements and existing challenges.',
+      icon: 'Search',
+    },
+    {
+      step: '02',
+      title: 'Planning',
+      description:
+        'Identify the most suitable digital solution and define the project scope.',
+      icon: 'Compass',
+    },
+    {
+      step: '03',
+      title: 'Development',
+      description:
+        'Build, integrate and test the solution according to the agreed requirements.',
+      icon: 'Code2',
+    },
+    {
+      step: '04',
+      title: 'Delivery & Support',
+      description:
+        'Deliver the completed solution and provide ongoing support when agreed.',
+      icon: 'ShieldCheck',
+    },
+  ],
+  it: [
+    {
+      step: '01',
+      title: 'Analisi',
+      description:
+        'Comprendere l\'attività del cliente, le esigenze specifiche e le sfide esistenti.',
+      icon: 'Search',
+    },
+    {
+      step: '02',
+      title: 'Progettazione',
+      description:
+        'Individuare la soluzione digitale più adatta e definire l\'ambito del progetto.',
+      icon: 'Compass',
+    },
+    {
+      step: '03',
+      title: 'Sviluppo',
+      description:
+        'Realizzare, integrare e testare la soluzione in base ai requisiti concordati.',
+      icon: 'Code2',
+    },
+    {
+      step: '04',
+      title: 'Consegna e assistenza',
+      description:
+        'Consegnare la soluzione completata e fornire supporto continuativo quando concordato.',
+      icon: 'ShieldCheck',
+    },
+  ],
+};
+
+export const TRANSLATED_PARTNERSHIPS: Record<'en' | 'it', PartnershipOption[]> = {
+  en: [
+    {
+      id: '1',
+      title: 'Referral Partners',
+      description:
+        'For professionals who already work with businesses and want to earn commissions by referring potential clients.',
+      icon: 'Handshake',
+    },
+    {
+      id: '2',
+      title: 'Sales Partners',
+      description:
+        'For independent sales professionals interested in promoting digital services through commission-based collaborations.',
+      icon: 'Briefcase',
     },
     {
       id: '3',
-      title: 'Kira Assistant',
-      description: 'Un\'assistente virtuale intelligente e minimale progettata come interfaccia interattiva al portfolio. Guida l\'utente attraverso competenze tech, progetti e contatti in modo naturale e professionale.',
-      image: '/images/kira.png',
-      tags: ['React', 'Node.js', 'Gemini AI', 'Tailwind', 'Express'],
-      category: 'Full-stack',
-      problemSolved: 'I portfolio tradizionali sono statici e poco coinvolgenti. Inoltre, l\'integrazione di AI nel frontend espone le chiavi API a potenziali furti.',
-      results: 'Un\'applicazione professionale e sicura con architettura Server-Side Proxy, interfaccia fluida e Dark Mode nativa.',
-      links: { demo: 'https://kira-ai-chatbot-341927641692.europe-west3.run.app/', github: 'https://github.com/christiansaccani/kira-aiassistant', caseStudy: '#' }
+      title: 'Agency Partnerships',
+      description:
+        'For digital agencies and consultants looking for a reliable technical partner to provide web development, AI integrations and business automation services, including white-label collaborations.',
+      icon: 'Building2',
+    },
+  ],
+  it: [
+    {
+      id: '1',
+      title: 'Segnalatori commerciali',
+      description:
+        'Per professionisti che lavorano già a contatto con le aziende e desiderano guadagnare commissioni segnalando potenziali clienti.',
+      icon: 'Handshake',
     },
     {
-      id: '4',
-      title: 'Effe Catering',
-      description: 'Un sito vetrina per un’attività di catering ed eventi, sviluppato su misura per valorizzare i servizi offerti, trasmettere l’identità del brand e facilitare le richieste di preventivo.',
-      image: '/images/effe.png',
-      tags: ['Vue.js', 'JavaScript', 'Vite', 'Tailwind', 'Resend'],
-      category: 'Full-stack',
-      problemSolved: 'La necessità di creare una presenza digitale professionale, valorizzando i servizi di catering attraverso contenuti visivi e semplificando il processo di richiesta preventivi.',
-      results: 'Un sito moderno, responsive e personalizzato, con gallerie fotografiche, contenuti video e un sistema di contatto diretto, progettato per trasformare i visitatori in potenziali clienti.',
-      links: { demo: 'https://effevents.it/', github: 'https://github.com/christiansaccani/Effe', caseStudy: '#' }
+      id: '2',
+      title: 'Partner commerciali',
+      description:
+        'Per professionisti commerciali indipendenti interessati a promuovere servizi digitali attraverso collaborazioni su base provvigionale.',
+      icon: 'Briefcase',
     },
-  ]
-};
-
-export const TRANSLATED_SERVICES: Record<'en' | 'it', Service[]> = {
-  en: [
-    { id: '1', title: 'Professional Showcase Websites', icon: 'Globe', description: 'High-impact web presence for local businesses looking to attract more customers and build trust.' },
-    { id: '2', title: 'Custom Web Applications', icon: 'AppWindow', description: 'Bespoke software solutions designed to automate your business processes and increase operational efficiency.' },
-    { id: '3', title: 'AI Assistants & Chatbots', icon: 'MessageSquare', description: 'Intelligent conversational agents for automated customer support and high-quality lead generation.' },
-    { id: '4', title: 'Website Restyling', icon: 'RefreshCcw', description: 'Modernizing legacy websites to improve brand image, user experience, and conversion rates.' },
-    { id: '5', title: 'Maintenance & Support', icon: 'ShieldCheck', description: 'Ongoing security updates, bug fixes, and technical support to keep your digital assets running perfectly.' },
-    { id: '6', title: 'Performance Optimization', icon: 'Zap', description: 'In-depth analysis and refactoring to achieve lightning-fast load times and superior Core Web Vitals.' }
+    {
+      id: '3',
+      title: 'Collaborazioni con agenzie',
+      description:
+        'Per agenzie digitali e consulenti alla ricerca di un partner tecnico affidabile per sviluppo web, integrazioni AI e automazione aziendale, incluse collaborazioni white-label.',
+      icon: 'Building2',
+    },
   ],
-  it: [
-    { id: '1', title: 'Siti Vetrina Professionali', icon: 'Globe', description: 'Presenza web ad alto impatto per attività locali che vogliono attirare più clienti e costruire fiducia.' },
-    { id: '2', title: 'Web App Personalizzate', icon: 'AppWindow', description: 'Soluzioni software su misura progettate per automatizzare i processi aziendali e aumentare l\'efficienza operativa.' },
-    { id: '3', title: 'Assistenti AI & Chatbot', icon: 'MessageSquare', description: 'Agenti conversazionali intelligenti per il supporto clienti automatizzato e la generazione di lead di alta qualità.' },
-    { id: '4', title: 'Restyling Siti Web', icon: 'RefreshCcw', description: 'Modernizzazione di siti web esistenti per migliorare l\'immagine del brand, l\'esperienza utente e i tassi di conversione.' },
-    { id: '5', title: 'Manutenzione & Supporto', icon: 'ShieldCheck', description: 'Aggiornamenti di sicurezza costanti, risoluzione di bug e supporto tecnico per mantenere le tue risorse digitali in perfetta forma.' },
-    { id: '6', title: 'Ottimizzazione Performance', icon: 'Zap', description: 'Analisi approfondita e refactoring per ottenere tempi di caricamento fulminei e Core Web Vitals superiori.' }
-  ]
 };
 
-export const TRANSLATED_EXPERIENCES: Record<'en' | 'it', Experience[]> = {
-  en: [
-    { id: '1', company: 'Self-Employed', role: 'Full-Stack Web Developer', duration: '2025 - Present', description: 'Delivered high-impact digital solutions for diverse clients, ranging from startups to established businesses.', type: 'Freelance' },
-    { id: '2', company: 'Metal Service Centre', role: 'Frontend Software Architect', duration: '2024 - 2025', description: 'Specialized in building UI systems and improving accessibility for high-traffic platforms of productions.', type: 'Work' },
-    { id: '3', company: 'SiWeb', role: 'Full-Stack Web Developer', duration: '2022 - 2023', description: 'Started my career focusing on PHP/MySQL backends and clean HTML/CSS implementations.', type: 'Work' }
-  ],
-  it: [
-    { id: '1', company: 'Libero Professionista', role: 'Sviluppatore Web Full-Stack', duration: '2025 - Presente', description: 'Soluzioni digitali ad alto impatto per diversi clienti, dalle startup alle aziende consolidate.', type: 'Freelance' },
-    { id: '2', company: 'Metal Service Centre', role: 'Frontend Software Architect', duration: '2024 - 2025', description: 'Specializzato nella creazione di sistemi UI e nel miglioramento dell\'accessibilità per piattaforme ad alto traffico.', type: 'Work' },
-    { id: '3', company: 'SiWeb', role: 'Sviluppatore Web Full-Stack', duration: '2022 - 2023', description: 'Inizio carriera focalizzato su backend PHP/MySQL e implementazioni pulite HTML/CSS.', type: 'Work' }
-  ]
-};
-
-export const TESTIMONIALS: Testimonial[] = [];
-
-export const TECH_SKILLS: TechSkill[] = [
-  { name: 'React', level: 90, icon: 'Atom', description: 'Building complex reactive UIs with Hooks and Context.' },
-  { name: 'Python', level: 90, icon: 'Terminal', description: 'Data analysis, automation scripting, and backend development.' },
-  { name: 'Java', level: 85, icon: 'Coffee', description: 'Enterprise-level applications and object-oriented programming.' },
-  { name: 'JavaScript', level: 95, icon: 'Braces', description: 'Expert in ES6+, ASYNC/AWAIT, and DOM manipulation.' },
-  { name: 'Next.js', level: 85, icon: 'Navigation', description: 'SSR/SSG expert for SEO-driven architectures.' },
-  { name: 'Vue.js', level: 80, icon: 'Hexagon', description: 'Efficient component-based development with Vue 3.' },
-  { name: 'MySQL', level: 88, icon: 'Database', description: 'Optimized schema design and complex query profiling.' },
-  { name: 'HTML5/CSS3', level: 98, icon: 'FileCode', description: 'Semantic structures and advanced Tailwind/SASS styling.' }
+export const COMPACT_SKILLS: string[] = [
+  'React',
+  'Next.js',
+  'Vue.js',
+  'TypeScript',
+  'Python',
+  'Java',
+  'Node.js',
+  'MySQL',
 ];
-
-export const GENERAL_SKILLS: { name: string; level: number }[] = [];
 
 export const SOCIAL_LINKS = {
   linkedin: 'https://www.linkedin.com/in/christian-saccani-a9445a208/',
   github: 'https://github.com/christiansaccani',
-  email: 'christian.saccani99@gmail.com'
+  email: 'christian.saccani99@gmail.com',
 };

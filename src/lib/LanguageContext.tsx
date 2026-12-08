@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, ReactNode } from 'react';
 
-type Language = 'en' | 'it';
+export type Language = 'en' | 'it';
 
 interface LanguageContextType {
   language: Language;
@@ -13,51 +13,70 @@ const LanguageContext = createContext<LanguageContextType | undefined>(undefined
 export const translations = {
   en: {
     nav: {
-      about: 'About',
-      projects: 'Projects',
+      home: 'Home',
       services: 'Services',
-      experience: 'Experience',
+      projects: 'Projects',
+      about: 'About',
+      partnerships: 'Partnerships',
       contact: 'Contact',
     },
     hero: {
-      greeting: 'Digital Architect',
-      status: 'AVAILABLE FOR HIRE',
-      title: 'CREATING VALUE',
-      subtitle: 'THROUGH INNOVATION',
-      description: 'Full-Stack Developer specializing in high-performance web solutions and scalable digital architectures.',
-      cta: 'Explore Works',
-    },
-    about: {
-      title: 'About Me',
-      subtitle: 'My Story',
-      description: 'I am a passionate Full-Stack Developer with a focus on creating meaningful digital experiences. With a background in technical architecture and a keen eye for design, I bridge the gap between complex backend logic and intuitive frontend interfaces.',
-      passion: 'Scalability First',
-      passionDesc: 'Architecting for growth is non-negotiable. I use modern paradigms like Next.js, Python, and Java to ensure your system evolves with your users.',
-    },
-    projects: {
-      title: 'Selected Works',
-      subtitle: 'Portfolio',
-      techTitle: 'Technologies and Frameworks',
-      techSubtitle: 'Toolkit',
-      all: 'All',
-      fullstack: 'Full-stack',
-      frontend: 'Frontend',
-      viewDemo: 'Live',
-      viewRepo: 'Repo',
+      badge: 'DIGITAL SOLUTIONS FOR BUSINESS',
+      headingFirst: 'Christian',
+      headingLast: 'Saccani',
+      subtitle: 'Web Development & Business Automation',
+      description:
+        'I create professional websites, intelligent virtual assistants and automated business solutions to help companies improve their digital presence, save time and manage their customers more efficiently.',
+      primaryCta: 'Explore My Services',
+      secondaryCta: 'Request a Quote',
+      scroll: 'Scroll',
     },
     services: {
-      title: 'How I Create Value',
-      subtitle: 'Services',
+      subtitle: 'Solutions',
+      title: 'Digital Business Solutions',
+      quoteCta: 'Request a Quote',
+      chatbotCta: 'Try the live chatbot',
     },
-    experience: {
-      title: 'Practical Expertise',
-      subtitle: 'Timeline',
-      present: 'Present',
+    value: {
+      subtitle: 'Business Impact',
+      title: 'How I Create Value',
+    },
+    projects: {
+      subtitle: 'Selected Works',
+      title: 'Selected Works',
+      filterLabel: 'Filter',
+      all: 'All Projects',
+      webDev: 'Web Development',
+      automation: 'Business Automation',
+      problemLabel: 'Challenge',
+      resultLabel: 'Outcome',
+      visitWebsite: 'Visit Website',
+      empty: 'No projects found in this category',
+    },
+    approach: {
+      subtitle: 'Process',
+      title: 'My Approach',
+    },
+    about: {
+      subtitle: 'Independent Developer',
+      title: 'About Me',
+      p1: "I'm Christian Saccani, an independent web developer focused on creating practical digital solutions for businesses.",
+      p2: 'My work combines custom web development, artificial intelligence and process automation to help companies improve their online presence and simplify everyday operations.',
+      p3: 'I believe technology should solve real problems. Every project is designed around the specific needs of the business, with particular attention to usability, reliability and long-term maintainability.',
+      skillsLabel: 'Core Technologies',
+    },
+    partnerships: {
+      subtitle: 'Collaborations',
+      title: 'Partner With Me',
+      description:
+        "Do you work with businesses that could benefit from professional websites, AI assistants or automated digital solutions? Let's create new opportunities through mutually beneficial collaborations.",
+      cta: 'Become a Partner',
     },
     contact: {
-      title: 'Let\'s Build Something',
       subtitle: 'Get in Touch',
-      description: 'I\'m always open to discussing new projects, creative ideas or opportunities to be part of your visions.',
+      title: "Let's Build Something",
+      description:
+        'Whether you need a new website, an intelligent virtual assistant, a custom business automation or are interested in a professional partnership, tell me what you have in mind.',
       name: 'Name',
       email: 'Email',
       message: 'Message',
@@ -66,62 +85,104 @@ export const translations = {
       sent: 'Message Sent!',
       error: 'Error! Try again.',
     },
+    chatbot: {
+      name: 'CS Assistant',
+      subtitle: 'Digital Solutions Assistant',
+      welcome:
+        "Hi! I'm Christian's virtual assistant. I can help you explore his services, learn about completed projects or find the right digital solution for your business. How can I help you?",
+      suggestions: [
+        'I need a new website.',
+        'How can a chatbot help my business?',
+        'What processes can I automate?',
+        "I'm interested in becoming a partner.",
+      ],
+      placeholder: 'Ask about services, projects or partnerships...',
+      sendLabel: 'Send message',
+      thinking: 'Thinking...',
+      errorFallback: 'Something went wrong while contacting the assistant.',
+      retry: 'Retry',
+      quoteCta: 'Request a Quote',
+      openLabel: 'Open CS Assistant',
+      closeLabel: 'Close CS Assistant',
+      aiNotice: 'AI Assistant · Powered by Gemini',
+    },
     footer: {
-      rights: 'All rights reserved.',
+      tagline:
+        'Independent web development, AI virtual assistants and practical automation solutions for businesses.',
       navigation: 'Navigation',
-      resources: 'Resources',
+      resources: 'Connect',
+      linkedinProfile: 'LinkedIn Profile',
       privacy: 'Privacy Policy',
       terms: 'Terms of Service',
-      resume: 'Resume',
-    }
+      rights: 'All rights reserved.',
+    },
   },
   it: {
     nav: {
-      about: 'Chi Sono',
-      projects: 'Progetti',
+      home: 'Home',
       services: 'Servizi',
-      experience: 'Esperienza',
+      projects: 'Progetti',
+      about: 'Chi sono',
+      partnerships: 'Collaborazioni',
       contact: 'Contatti',
     },
     hero: {
-      greeting: 'Architetto Digitale',
-      status: 'DISPONIBILE PER PROGETTI',
-      title: 'CREARE VALORE',
-      subtitle: 'ATTRAVERSO L\'INNOVAZIONE',
-      description: 'Sviluppatore Full-Stack specializzato in soluzioni web ad alte prestazioni e architetture digitali scalabili.',
-      cta: 'Esplora i Lavori',
-    },
-    about: {
-      title: 'Chi Sono',
-      subtitle: 'La Mia Storia',
-      description: 'Sono uno sviluppatore Full-Stack appassionato alla creazione di esperienze digitali significative. Con un background in architettura tecnica e un occhio attento al design, colmo il divario tra la complessa logica backend e le interfacce frontend intuitive.',
-      passion: 'Scalabilità al primo posto',
-      passionDesc: 'Progettare per la crescita è fondamentale. Utilizzo paradigmi moderni come Next.js, Python e Java per garantire che il tuo sistema si evolva con i tuoi utenti.',
-    },
-    projects: {
-      title: 'Lavori Selezionati',
-      subtitle: 'Portfolio',
-      techTitle: 'Tecnologie e Framework',
-      techSubtitle: 'Strumenti',
-      all: 'Tutti',
-      fullstack: 'Full-stack',
-      frontend: 'Frontend',
-      viewDemo: 'Live',
-      viewRepo: 'Repo',
+      badge: 'SOLUZIONI DIGITALI PER AZIENDE',
+      headingFirst: 'Christian',
+      headingLast: 'Saccani',
+      subtitle: 'Sviluppo Web & Automazione Aziendale',
+      description:
+        'Realizzo siti web professionali, assistenti virtuali intelligenti e soluzioni automatizzate per aiutare le aziende a migliorare la propria presenza digitale, risparmiare tempo e gestire i clienti in modo più efficiente.',
+      primaryCta: 'Scopri i servizi',
+      secondaryCta: 'Richiedi un preventivo',
+      scroll: 'Scorri',
     },
     services: {
-      title: 'Come Creo Valore',
-      subtitle: 'Servizi',
+      subtitle: 'Soluzioni',
+      title: 'Soluzioni digitali per il tuo business',
+      quoteCta: 'Richiedi un preventivo',
+      chatbotCta: 'Prova il chatbot',
     },
-    experience: {
-      title: 'Esperienza Pratica',
-      subtitle: 'Timeline',
-      present: 'Presente',
+    value: {
+      subtitle: 'Benefici Concreti',
+      title: 'Come posso aiutarti',
+    },
+    projects: {
+      subtitle: 'Progetti Realizzati',
+      title: 'Lavori Selezionati',
+      filterLabel: 'Filtra',
+      all: 'Tutti i progetti',
+      webDev: 'Sviluppo Web',
+      automation: 'Automazione Aziendale',
+      problemLabel: 'Esigenza',
+      resultLabel: 'Soluzione',
+      visitWebsite: 'Visita il sito',
+      empty: 'Nessun progetto trovato in questa categoria',
+    },
+    approach: {
+      subtitle: 'Metodo',
+      title: 'Come lavoro',
+    },
+    about: {
+      subtitle: 'Professionista Indipendente',
+      title: 'Chi sono',
+      p1: 'Sono Christian Saccani, uno sviluppatore web indipendente specializzato nella realizzazione di soluzioni digitali concrete per le aziende.',
+      p2: 'Il mio lavoro combina sviluppo web personalizzato, intelligenza artificiale e automazione dei processi per aiutare le imprese a migliorare la propria presenza online e semplificare le attività quotidiane.',
+      p3: 'Credo che la tecnologia debba risolvere problemi reali. Ogni progetto viene sviluppato intorno alle esigenze specifiche dell’attività, con particolare attenzione all’usabilità, all’affidabilità e alla manutenibilità nel tempo.',
+      skillsLabel: 'Tecnologie Principali',
+    },
+    partnerships: {
+      subtitle: 'Collaborazioni',
+      title: 'Collaboriamo insieme',
+      description:
+        'Lavori con aziende che potrebbero beneficiare di siti web professionali, assistenti AI o soluzioni digitali automatizzate? Creiamo nuove opportunità attraverso collaborazioni vantaggiose per entrambe le parti.',
+      cta: 'Diventa partner',
     },
     contact: {
-      title: 'Costruiamo Qualcosa',
-      subtitle: 'Contattami',
-      description: 'Sono sempre aperto a discutere nuovi progetti, idee creative o opportunità per far parte delle tue visioni.',
+      subtitle: 'Contatti',
+      title: 'Parliamo del tuo progetto',
+      description:
+        'Che tu abbia bisogno di un nuovo sito web, di un assistente virtuale intelligente, di un’automazione aziendale personalizzata o sia interessato a una collaborazione professionale, raccontami il tuo progetto.',
       name: 'Nome',
       email: 'Email',
       message: 'Messaggio',
@@ -130,15 +191,38 @@ export const translations = {
       sent: 'Messaggio Inviato!',
       error: 'Errore! Riprova.',
     },
+    chatbot: {
+      name: 'CS Assistant',
+      subtitle: 'Assistente per soluzioni digitali',
+      welcome:
+        'Ciao! Sono l’assistente virtuale di Christian. Posso aiutarti a scoprire i suoi servizi, conoscere i progetti realizzati o individuare la soluzione digitale più adatta alla tua attività. Come posso aiutarti?',
+      suggestions: [
+        'Ho bisogno di un nuovo sito web.',
+        'Come può un chatbot aiutare la mia attività?',
+        'Quali processi posso automatizzare?',
+        'Sono interessato a diventare partner.',
+      ],
+      placeholder: 'Chiedi informazioni su servizi, progetti o collaborazioni...',
+      sendLabel: 'Invia messaggio',
+      thinking: 'Sto elaborando...',
+      errorFallback: "Si è verificato un problema nel contattare l'assistente.",
+      retry: 'Riprova',
+      quoteCta: 'Richiedi un preventivo',
+      openLabel: 'Apri CS Assistant',
+      closeLabel: 'Chiudi CS Assistant',
+      aiNotice: 'Assistente AI · Basato su Gemini',
+    },
     footer: {
-      rights: 'Tutti i diritti riservati.',
+      tagline:
+        'Sviluppo web indipendente, assistenti virtuali AI e soluzioni di automazione pratica per le aziende.',
       navigation: 'Navigazione',
-      resources: 'Risorse',
+      resources: 'Contatti Diretti',
+      linkedinProfile: 'Profilo LinkedIn',
       privacy: 'Privacy Policy',
       terms: 'Termini di Servizio',
-      resume: 'Resume',
-    }
-  }
+      rights: 'Tutti i diritti riservati.',
+    },
+  },
 };
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
@@ -148,7 +232,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     const keys = path.split('.');
     let current: any = translations[language];
     for (const key of keys) {
-      if (current[key] === undefined) return path;
+      if (current === undefined || current[key] === undefined) return path;
       current = current[key];
     }
     return current;
