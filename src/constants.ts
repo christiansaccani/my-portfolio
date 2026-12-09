@@ -4,6 +4,7 @@ import {
   ValueBenefit,
   ApproachStep,
   PartnershipOption,
+  Testimonial,
 } from './types';
 
 export const TRANSLATED_SERVICES: Record<'en' | 'it', Service[]> = {
@@ -375,8 +376,47 @@ export const COMPACT_SKILLS: string[] = [
   'MySQL',
 ];
 
+export const TRANSLATED_TESTIMONIALS: Record<'en' | 'it', Testimonial[]> = {
+  en: [
+    {
+      id: 'effe-events',
+      client: 'EFFE Events',
+      quote:
+        'He understood our ideas and transformed them into a modern, elegant website aligned with our brand identity. Professionalism, responsiveness and attention to detail. We are very satisfied with the final result.',
+      services: 'Web Development & Business Automation',
+      projectUrl: 'https://effevents.it/',
+    },
+    {
+      id: 'fonda-mentis',
+      client: 'Fonda Mentis',
+      quote:
+        'A professional, intuitive website consistent with our identity. Christian understood our needs and delivered a solution well suited to presenting our initiatives and events.',
+      services: 'Web Development',
+      projectUrl: 'https://fondamentis.netlify.app/',
+    },
+  ],
+  it: [
+    {
+      id: 'effe-events',
+      client: 'EFFE Events',
+      quote:
+        'Ha saputo interpretare le nostre idee e trasformarle in un sito moderno, elegante e in linea con l’identità del nostro brand. Professionalità, disponibilità e attenzione ai dettagli. Siamo molto soddisfatti del risultato finale.',
+      services: 'Sviluppo Web e Automazione Aziendale',
+      projectUrl: 'https://effevents.it/',
+    },
+    {
+      id: 'fonda-mentis',
+      client: 'Fonda Mentis',
+      quote:
+        'Un sito professionale, intuitivo e coerente con la nostra identità. Christian ha compreso le nostre esigenze e realizzato una soluzione adatta alla presentazione delle nostre iniziative e dei nostri eventi.',
+      services: 'Sviluppo Web',
+      projectUrl: 'https://fondamentis.netlify.app/',
+    },
+  ],
+};
+
 export const SOCIAL_LINKS = {
   linkedin: 'https://www.linkedin.com/in/christian-saccani-a9445a208/',
   github: 'https://github.com/christiansaccani',
-  email: 'christian.saccani99@gmail.com',
+  email: 'info@christiansaccani.com',
 };

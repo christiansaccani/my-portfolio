@@ -5,9 +5,10 @@ import {
   TRANSLATED_VALUE_BENEFITS,
   TRANSLATED_APPROACH,
   TRANSLATED_PARTNERSHIPS,
+  TRANSLATED_TESTIMONIALS,
 } from '@/src/constants';
 import { useLanguage } from '@/src/lib/LanguageContext';
-import { ArrowRight, Check, MessageSquare } from 'lucide-react';
+import { ArrowRight, Check, MessageSquare, Quote, ExternalLink } from 'lucide-react';
 
 interface ServicesProps {
   onOpenChatbot: () => void;
@@ -103,6 +104,66 @@ export function ValueBenefits() {
             <p className="text-sm text-slate-400 leading-relaxed">
               {benefit.description}
             </p>
+          </Card>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
+export function Testimonials() {
+  const { language, t } = useLanguage();
+  const testimonials = TRANSLATED_TESTIMONIALS[language];
+
+  return (
+    <Section
+      id="testimonials"
+      dark={false}
+      className="border-y border-slate-800/50"
+      subtitle={t('testimonials.subtitle')}
+      title={t('testimonials.title')}
+    >
+      <p className="text-base md:text-lg text-slate-400 max-w-3xl mb-12 leading-relaxed">
+        {t('testimonials.description')}
+      </p>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-stretch">
+        {testimonials.map((item) => (
+          <Card
+            key={item.id}
+            hover={false}
+            className="p-8 md:p-10 group relative border-slate-800/90 flex flex-col justify-between cursor-default hover:border-cyan-500/40"
+          >
+            <div>
+              <div className="mb-6 p-3 bg-slate-800/60 border border-slate-700/70 rounded-xl w-fit text-cyan-400/80">
+                <Quote size={20} strokeWidth={1.75} />
+              </div>
+
+              <blockquote className="text-base md:text-lg text-slate-200 leading-relaxed mb-8">
+                “{item.quote}”
+              </blockquote>
+            </div>
+
+            <div className="pt-6 border-t border-slate-800/80 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div>
+                <p className="text-base font-bold text-white tracking-tight">
+                  {item.client}
+                </p>
+                <p className="text-xs text-cyan-400 font-medium mt-1">
+                  {item.services}
+                </p>
+              </div>
+
+              <a
+                href={item.projectUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-400 hover:text-cyan-400 transition-colors shrink-0"
+              >
+                {t('testimonials.viewProject')}
+                <ExternalLink size={13} />
+              </a>
+            </div>
           </Card>
         ))}
       </div>

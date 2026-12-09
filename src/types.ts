@@ -44,3 +44,11 @@ export interface PartnershipOption {
   description: string;
   icon: string;
 }
+
+export interface Testimonial {
+  id: string;
+  client: string;
+  quote: string;
+  services: string;
+  projectUrl: string;
+}

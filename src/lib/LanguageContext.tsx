@@ -57,6 +57,13 @@ export const translations = {
       subtitle: 'Process',
       title: 'My Approach',
     },
+    testimonials: {
+      subtitle: 'TESTIMONIALS',
+      title: 'What My Clients Say',
+      description:
+        'Feedback from businesses that have trusted me with their digital projects.',
+      viewProject: 'View Project',
+    },
     about: {
       subtitle: 'Independent Developer',
       title: 'About Me',
@@ -162,6 +169,13 @@ export const translations = {
     approach: {
       subtitle: 'Metodo',
       title: 'Come lavoro',
+    },
+    testimonials: {
+      subtitle: 'TESTIMONIANZE',
+      title: 'Cosa dicono i miei clienti',
+      description:
+        'Le testimonianze delle attività che mi hanno affidato i loro progetti digitali.',
+      viewProject: 'Vedi progetto',
     },
     about: {
       subtitle: 'Professionista Indipendente',

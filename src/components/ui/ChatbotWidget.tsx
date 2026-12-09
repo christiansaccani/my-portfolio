@@ -143,8 +143,8 @@ export function ChatbotWidget({ isOpen, onOpen, onClose }: ChatbotWidgetProps) {
     } catch {
       const offlineNotice =
         language === 'it'
-          ? 'L’assistente AI live non è al momento raggiungibile. Puoi scoprire i servizi di Christian (**Sviluppo Web**, **Chatbot AI**, **Automazione Aziendale**) e richiedere un preventivo tramite il modulo di contatto qui sotto o scrivendo a **christian.saccani99@gmail.com**.'
-          : 'Live AI assistance cannot be reached right now. You can explore Christian’s services (**Web Development**, **AI Chatbots**, **Business Automation**) and request a quote using the contact form below or by emailing **christian.saccani99@gmail.com**.';
+          ? 'L’assistente AI live non è al momento raggiungibile. Puoi scoprire i servizi di Christian (**Sviluppo Web**, **Chatbot AI**, **Automazione Aziendale**) e richiedere un preventivo tramite il modulo di contatto qui sotto o scrivendo a **info@christiansaccani.com**.'
+          : 'Live AI assistance cannot be reached right now. You can explore Christian’s services (**Web Development**, **AI Chatbots**, **Business Automation**) and request a quote using the contact form below or by emailing **info@christiansaccani.com**.';
       setMessages((prev) => [
         ...prev,
         {

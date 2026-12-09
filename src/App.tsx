@@ -10,6 +10,7 @@ import { About, Projects } from './components/sections/PortfolioContent';
 import {
   Services,
   ValueBenefits,
+  Testimonials,
   Approach,
   Partnerships,
 } from './components/sections/ProfessionalDetails';
@@ -34,6 +35,7 @@ export default function App() {
           <Services onOpenChatbot={() => setIsChatbotOpen(true)} />
           <ValueBenefits />
           <Projects />
+          <Testimonials />
           <Approach />
           <About />
           <Partnerships />

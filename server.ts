@@ -2,41 +2,28 @@ import 'dotenv/config';
 import express from "express";
 import path from "path";
 import { createServer as createViteServer } from "vite";
-import { Resend } from 'resend';
 import { handleChatRequest } from './server/chatService';
+import { handleContactRequest } from './server/contactService';
 
 async function startServer() {
   const app = express();
   const PORT = 3000;
   
   app.set('trust proxy', 1);
-  const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
 
   app.use(express.json({ limit: '16kb' }));
 
   // API routes
   app.post("/api/send", async (req, res) => {
-    const { name, email, message } = req.body;
+    const clientIp =
+      (typeof req.headers['x-forwarded-for'] === 'string'
+        ? req.headers['x-forwarded-for'].split(',')[0]?.trim()
+        : undefined) ||
+      req.ip ||
+      'unknown';
 
-    if (!resend) {
-      console.error("RESEND_API_KEY is not set.");
-      return res.status(500).json({ error: "Email service not configured" });
-    }
-
-    try {
-      const data = await resend.emails.send({
-        from: 'Contact Form <onboarding@resend.dev>',
-        to: ['christian.saccani99@gmail.com'],
-        subject: `New Contact from ${name}`,
-        replyTo: email,
-        text: `Name: ${name}\nEmail: ${email}\n\nMessage:\n${message}`,
-      });
-
-      res.status(200).json(data);
-    } catch (error) {
-      console.error("Error sending email:", error);
-      res.status(500).json({ error: "Failed to send email" });
-    }
+    const result = await handleContactRequest(req.body ?? {}, clientIp);
+    res.status(result.status).json(result.body);
   });
 
   app.post("/api/chat", async (req, res) => {

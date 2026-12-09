@@ -1,47 +1,55 @@
-import { Resend } from 'resend';
+import { handleContactRequest } from '../../server/contactService';
 
-export const handler = async (event: any) => {
-  // Only allow POST requests
+export const handler = async (event: {
+  httpMethod?: string;
+  body?: string | null;
+  headers?: Record<string, string | undefined>;
+}) => {
   if (event.httpMethod !== 'POST') {
     return {
       statusCode: 405,
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ error: 'Method Not Allowed' }),
     };
   }
 
-  try {
-    const { name, email, message } = JSON.parse(event.body);
-
-    if (!process.env.RESEND_API_KEY) {
-      console.error('RESEND_API_KEY is not defined');
-      return {
-        statusCode: 500,
-        body: JSON.stringify({ error: 'Email service configuration error' }),
-      };
-    }
-
-    const resend = new Resend(process.env.RESEND_API_KEY);
-
-    const data = await resend.emails.send({
-      from: 'Contact Form <onboarding@resend.dev>',
-      to: ['christian.saccani99@gmail.com'],
-      subject: `New Contact from ${name}`,
-      replyTo: email,
-      text: `Name: ${name}\nEmail: ${email}\n\nMessage:\n${message}`,
-    });
-
+  if (event.body && Buffer.byteLength(event.body, 'utf8') > 16384) {
     return {
-      statusCode: 200,
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(data),
-    };
-  } catch (error: any) {
-    console.error('Error in Netlify Function:', error);
-    return {
-      statusCode: 500,
-      body: JSON.stringify({ error: 'Failed to send email', details: error.message }),
+      statusCode: 413,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ error: 'Payload too large' }),
     };
   }
+
+  let parsedBody: Record<string, unknown> = {};
+  try {
+    const raw = event.body ? JSON.parse(event.body) : {};
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      return {
+        statusCode: 400,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ error: 'Invalid JSON payload' }),
+      };
+    }
+    parsedBody = raw as Record<string, unknown>;
+  } catch {
+    return {
+      statusCode: 400,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ error: 'Invalid JSON payload' }),
+    };
+  }
+
+  const clientIp =
+    event.headers?.['x-nf-client-connection-ip'] ||
+    event.headers?.['x-forwarded-for']?.split(',')[0]?.trim() ||
+    'unknown';
+
+  const result = await handleContactRequest(parsedBody, clientIp);
+
+  return {
+    statusCode: result.status,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(result.body),
+  };
 };
